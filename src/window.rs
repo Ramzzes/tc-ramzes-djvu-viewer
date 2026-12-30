@@ -61,6 +61,9 @@ pub const SETTINGS: WPARAM = 2;
 const WM_TAKE_FOCUS: u32 = WM_APP + 5;
 /// Posted to the frame to open the menu from the toolbar.
 pub const WM_MENU: u32 = WM_APP + 6;
+/// Posted to the frame when the screen has another scale than the view. Windows
+/// refuses to post its own message about it, which can only be sent.
+const WM_SCALE: u32 = WM_APP + 7;
 /// Sent by the test host instead of a click on a button.
 #[cfg(feature = "selftest")]
 const WM_TEST_COMMAND: u32 = WM_APP + 100;
@@ -250,7 +253,7 @@ unsafe fn handle_frame(
             }
             #[cfg(feature = "selftest")]
             WM_TEST_COMMAND => view.command(crate::toolbar::test_command(wparam as u8)?),
-            WM_DPICHANGED_AFTERPARENT => view.set_dpi(dpi_of(window)),
+            WM_DPICHANGED_AFTERPARENT | WM_SCALE => view.set_dpi(dpi_of(window)),
             WM_TIMER if wparam == RESIZE_TIMER => {
                 // SAFETY: the timer belongs to this window.
                 unsafe { KillTimer(window, RESIZE_TIMER) };
@@ -379,7 +382,7 @@ fn handle_canvas(
             // that are aware of it in the newest way, which Lister may not be.
             if view.dpi() != dpi_of(frame) {
                 // SAFETY: no memory is involved.
-                unsafe { PostMessageW(frame, WM_DPICHANGED_AFTERPARENT, 0, 0) };
+                unsafe { PostMessageW(frame, WM_SCALE, 0, 0) };
             }
         }
         WM_PRINTCLIENT => view.paint(wparam as *mut c_void),

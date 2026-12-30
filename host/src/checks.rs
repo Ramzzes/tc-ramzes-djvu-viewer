@@ -11,10 +11,10 @@ use std::{env, fs, thread};
 
 use windows_sys::Win32::Foundation::{FreeLibrary, HMODULE, HWND, LPARAM, POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
-    BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BitBlt, ClientToScreen, CreateCompatibleBitmap,
-    CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDIBits,
-    GetObjectW, GetUpdateRect, HBITMAP, HDC, InvalidateRect, MapWindowPoints, PatBlt, SRCCOPY,
-    SelectObject, ValidateRect, WHITENESS,
+    BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BitBlt, COLOR_APPWORKSPACE, ClientToScreen,
+    CreateCompatibleBitmap, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC,
+    DeleteObject, GetDIBits, GetObjectW, GetSysColor, GetUpdateRect, HBITMAP, HDC, InvalidateRect,
+    MapWindowPoints, PatBlt, SRCCOPY, SelectObject, ValidateRect, WHITENESS,
 };
 use windows_sys::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryW};
@@ -2295,17 +2295,19 @@ fn has_page(window: HWND, pixels: &[u8]) -> bool {
 }
 
 /// The same for a part of the width: many pixels of another colour than the
-/// background, which is grey, and not all the same.
+/// background, and not all the same.
 fn has_page_between(window: HWND, pixels: &[u8], columns: Range<i32>) -> bool {
     let (pixels, _) = pixels.as_chunks::<4>();
     // The bottom row comes first.
     let canvas = &pixels[..(WIDTH * (HEIGHT - toolbar_height(window))) as usize];
     let columns = columns.start as usize..columns.end as usize;
+    // SAFETY: no memory is involved.
+    let backdrop = unsafe { GetSysColor(COLOR_APPWORKSPACE) };
     let rows = canvas.chunks(WIDTH as usize);
     let mut levels = [0; 256];
-    for [blue, green, red, _] in rows.flat_map(|row| &row[columns.clone()]) {
-        if [blue, green, red] != [&128; 3] {
-            levels[*green as usize] += 1;
+    for &[blue, green, red, _] in rows.flat_map(|row| &row[columns.clone()]) {
+        if u32::from_le_bytes([red, green, blue, 0]) != backdrop {
+            levels[green as usize] += 1;
         }
     }
     let page: usize = levels.iter().sum();
