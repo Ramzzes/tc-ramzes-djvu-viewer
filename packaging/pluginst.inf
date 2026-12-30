@@ -1,0 +1,6 @@
+[plugininstall]
+description=TC Ramzes Djvu Viewer
+type=wlx
+file=TCRamzesDjvuViewer.wlx
+defaultdir=TCRamzesDjvuViewer
+version=@VERSION@

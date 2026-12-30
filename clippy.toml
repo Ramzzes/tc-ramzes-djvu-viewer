@@ -1,0 +1,4 @@
+disallowed-methods = [
+    { path = "windows_sys::Win32::UI::HiDpi::SystemParametersInfoForDpi", reason = "asks Windows for a scale that no screen has, see `message_font` in src/gdi.rs" },
+    { path = "windows_sys::Win32::UI::HiDpi::GetSystemMetricsForDpi", reason = "the same, see `scroll_bar_width` in src/gdi.rs" },
+]

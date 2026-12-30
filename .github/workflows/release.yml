@@ -1,0 +1,26 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 zip
+      - run: scripts/build.sh
+      - name: Publish the archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Fails if the tag and the version in Cargo.toml differ.
+          gh release create "$TAG" "dist/tc-ramzes-djvu-viewer-${TAG#v}.zip" --verify-tag \
+            --title "$TAG" --notes "https://ramzes.blog/en/tc-ramzes-djvu-viewer/"

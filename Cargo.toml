@@ -1,0 +1,57 @@
+[workspace]
+members = ["host"]
+
+[package]
+name = "tc-ramzes-djvu-viewer"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.89"
+license = "MIT"
+description = "TC Ramzes Djvu Viewer: a DjVu plugin (WLX) for the Total Commander Lister"
+authors = ["Roman Piminov <support@inetnodes.com>"]
+readme = "README.md"
+repository = "https://github.com/Ramzzes/tc-ramzes-djvu-viewer"
+publish = false
+
+[lib]
+name = "tc_ramzes_djvu_viewer"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# Exports functions that panic on purpose or slow a page down, so that the test
+# host can check how the plugin copes. Never enabled in release archives.
+selftest = []
+
+[dependencies]
+# Exact version on purpose; the codec crates below it are held by Cargo.lock.
+djvu-rs = "=1.0.0-rc.3"
+
+[dependencies.windows-sys]
+version = "0.101"
+features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Storage_Xps",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Threading",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Controls",
+    "Win32_UI_Controls_Dialogs",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[profile.release]
+# panic must stay "unwind": the exported functions rely on catch_unwind.
+panic = "unwind"
+lto = "thin"
+codegen-units = 1
+strip = true
