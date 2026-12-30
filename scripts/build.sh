@@ -31,6 +31,11 @@ build() { # architecture, file name for Total Commander
         printf 'unexpected exports in %s:\n%s\n' "$dll" "$exports" >&2
         exit 1
     fi
+    # The catalog of plugins takes the version from here and refuses a DLL without it.
+    if ! "$1-w64-mingw32-windres" -J coff -O rc "$dll" | grep -q "\"FileVersion\", \"$version\""; then
+        echo "no version $version in $dll" >&2
+        exit 1
+    fi
     cp "$dll" "$stage/$2"
 }
 build i686 TCRamzesDjvuViewer.wlx

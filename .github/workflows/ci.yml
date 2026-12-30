@@ -48,6 +48,13 @@ jobs:
           name: selftest
           path: selftest
       - run: cargo test --release --locked -p tc-ramzes-djvu-viewer --lib
+      - name: Windows finds the version in both DLLs
+        run: |
+          $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "(.+?)"').Groups[1].Value
+          foreach ($dll in Get-ChildItem selftest -Recurse -Filter *.dll) {
+            "$dll $($dll.VersionInfo.FileVersion)"
+            if ($dll.VersionInfo.FileVersion -ne $version) { throw "expected $version" }
+          }
       # Room for the windows at 200%.
       - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - name: Load both DLLs on Windows
